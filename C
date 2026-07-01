@@ -1,0 +1,136 @@
+#include <stdio.h>
+#include <math.h>
+#include <unistd.h>
+#include <max6675.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <splash.h>
+#define SSD1306_NO_SPLASH 
+#define OLED_RESET -1
+Adafruit_SSD1306 display(OLED_RESET);
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 32
+
+int thermoDO = 4;
+int thermoCS = 5;
+int thermoCLK = 6;
+
+MAX6675 thermocouple(thermoCLK, thermoCS, thermoDO);
+
+void setup() {
+  Serial.begin(96000);
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3c);
+  display.display();
+  delay(2000);
+  display.clearDisplay();
+  delay(500);
+  pinMode(9, OUTPUT);
+  pinMode(8, OUTPUT);
+}
+
+void yazi(String text, int x, int y, int size, bool){
+  display.setTextSize(size);
+  display.setTextColor(WHITE);
+  display.setCursor(x, y);
+  display.println(text);
+}
+
+void yaziki(int text, int x, int y, int size, bool){
+  display.setTextSize(size);
+  display.setTextColor(WHITE);
+  display.setCursor(x, y);
+  display.println(text);
+}
+
+int L = 2;
+int x = 30;
+
+void loop()
+{
+  float MaxHeat = 30;
+  float sicaklik;
+  float sicakliksum = 0;
+  float average;
+  char baski[10];
+  int i = 1;
+  int sensorValue = 0;
+  int k = 0;
+  int T;
+  while (L > 0){
+    while (L > 0){sensorValue = analogRead(A0);
+     display.clearDisplay();
+     yazi("Set Max C: ", 2, 2, 2, false);
+     yaziki(x, 2, 18, 2, false);
+     display.display();
+     if (sensorValue > 900){
+     x = x + 1;
+     }
+     else if(sensorValue > 500){
+     x = x - 1;
+     }
+     else if (sensorValue > 400){
+     L = 0;
+     display.clearDisplay();
+     yazi("Max C: ", 2, 2, 2, false);
+     yaziki(x, 2, 18, 2, false);
+     display.display();
+     }
+     else{
+     k = k + 1;
+     }
+     delay(5);
+    }
+    delay(100);
+  }
+    delay(400);
+    Serial.println(thermocouple.readCelsius());
+    MaxHeat = x;
+    for (T = 1; 6 > T ; T = T + 1){
+      sicaklik = thermocouple.readCelsius();
+      sicakliksum = sicaklik + sicakliksum;
+      sensorValue = analogRead(A0);
+      if (sensorValue > 400){
+        T = 7;
+        L = 2;
+        i = 0;
+        display.clearDisplay();
+        yazi("Re-enter C", 2, 2, 2, false);
+        display.display();
+        delay(3000);
+      }
+      delay(1000);
+    }
+    average = sicakliksum / 5;
+    dtostrf(average, -8, 3, baski);
+    while (i > 0){
+      if(MaxHeat > average){
+      display.clearDisplay();
+      yazi("C: ", 2, 2, 2, false);
+      yazi(baski, 24, 2, 2, false);
+      yazi("SOGUK", 2, 18, 2, false);
+      display.display();
+      digitalWrite(8, LOW);
+    }
+    else if(average > MaxHeat){
+      display.clearDisplay();
+      yazi("C: ", 2, 2, 2, false);
+      yazi(baski, 24, 2, 2, false);
+      yazi("SICAK", 2, 18, 2, false);
+      display.display();
+      digitalWrite(8, HIGH);
+    }
+    else {
+      display.clearDisplay();
+      yazi("C: ", 2, 2, 2, false);
+      yazi(baski, 24, 2, 2, false);
+      yazi("TAM", 2, 18, 2, false);
+      display.display();
+      digitalWrite(8, LOW);
+    }
+    i = 0;
+    }
+    
+  return 0;
+}
